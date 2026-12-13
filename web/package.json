@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p jsconfig.json",
-    "lint": "node --check install-guide.js && node --check app.js && node --check app-markup.mjs && node --check app-content.mjs && node --check app-pages.mjs && node --check app-player-view.mjs && node --check admin.mjs && node --check neon-compat.mjs && node --check netlify/functions/neon.mjs && node --check stream-admin.mjs && node --check stream-delivery.mjs && node --check optimized-delivery.mjs && node --check stream-api.mjs && node --check netlify/functions/stream.mjs && node --check core.mjs && node --check drive.mjs && node --check player.mjs && node --check player-controls.mjs && node --check player-sources.mjs && node --check studio-ui.mjs && node --check label-ui.mjs && node --check html.mjs && node --check studio-model.mjs && node --check media-worker.js && node --check scripts/logo-assets.mjs && node --check scripts/build.mjs && node --check drive-stream.mjs && node --check netlify/functions/drive-media.mjs",
+    "lint": "node --check install-guide.js && node --check app.js && node --check app-markup.mjs && node --check app-content.mjs && node --check app-pages.mjs && node --check app-player-view.mjs && node --check admin.mjs && node --check neon-api.mjs && node --check r2-api.mjs && node --check netlify/functions/r2.mjs && node --check netlify/functions/neon.mjs && node --check stream-admin.mjs && node --check stream-delivery.mjs && node --check optimized-delivery.mjs && node --check stream-api.mjs && node --check netlify/functions/stream.mjs && node --check core.mjs && node --check drive.mjs && node --check player.mjs && node --check player-controls.mjs && node --check player-sources.mjs && node --check studio-ui.mjs && node --check label-ui.mjs && node --check html.mjs && node --check studio-model.mjs && node --check media-worker.js && node --check scripts/logo-assets.mjs && node --check scripts/build.mjs && node --check drive-stream.mjs && node --check netlify/functions/drive-media.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
@@ -17,6 +17,7 @@
     "typescript": "6.0.3"
   },
   "dependencies": {
+    "aws4fetch": "^1.0.20",
     "mediabunny": "1.65.2"
   }
 }

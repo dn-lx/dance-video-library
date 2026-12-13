@@ -146,7 +146,7 @@ versions, not HLS adaptive streaming.
   renditions; the site never exposes R2 credentials in browser code.
 
 The local FFmpeg tools need a real computer running FFmpeg and Google Drive
-credentials. The R2 migration uses the bucket-scoped token stored in Supabase
+credentials. The R2 migration uses the bucket-scoped token stored in Netlify
 and a stable connection; review the dry-run inventory before starting upload.
 
 ## Interrupted upload and batch recovery
@@ -160,7 +160,7 @@ A local browser HTTP connection may drop during a long conversion. Inspect the D
 ## Migrate existing Drive copies to R2
 
 Inventory the existing Drive derivatives. This dry run does not need R2
-credentials or a Supabase sign-in:
+credentials or a site sign-in:
 
 ```sh
 python web/tools/migrate_r2.py --oauth-client /path/to/desktop-client.json
@@ -174,21 +174,19 @@ python web/tools/migrate_r2.py --oauth-client /path/to/desktop-client.json --upl
 ```
 
 For `--upload`, the script prompts for the BailaCue administrator sign-in
-locally (the password is not saved). Supabase checks the administrator and
-returns short-lived R2 upload and verification URLs. R2 credentials remain in
-Supabase Edge Function Secrets; they are not needed in Netlify or on the
-computer. The script verifies object sizes, writes
-`bailacue-r2-manifest.json`, and leaves all Drive files unchanged. The website
-no longer offers a migration manifest import; the existing library has already
-been migrated. New website uploads use the Supabase function to upload
-optimized copies directly to R2 and publish their playback mappings.
+locally (the password is not saved). The site checks the administrator and
+returns short-lived R2 upload and verification URLs from `/api/r2/upload`. R2
+credentials remain in Netlify; they are not needed on the computer. The script
+verifies object sizes, writes `bailacue-r2-manifest.json`, and leaves all Drive
+files unchanged. The website no longer offers a migration manifest import; the
+existing library has already been migrated. New website uploads go directly to R2
+and publish their playback mappings.
 
 Configure the bucket CORS once in Cloudflare R2 to allow the BailaCue
 production, develop, and Netlify deploy-preview origins to use `GET`, `HEAD`,
 and `PUT` with the `Content-Type` header.
 
-Set these encrypted Supabase Edge Function Secrets for the
-`bailacue-r2` function: `R2_ACCOUNT_ID`, `R2_BUCKET`,
-`R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`. Use an R2
+The Netlify variables are `BAILACUE_R2_ACCOUNT_ID`, `BAILACUE_R2_BUCKET`,
+`BAILACUE_R2_ACCESS_KEY_ID` and `BAILACUE_R2_SECRET_ACCESS_KEY`. Use an R2
 token scoped to this bucket with Object Read & Write. Do not put credentials
-in Netlify, browser config, or source control.
+in browser config or source control.

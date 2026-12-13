@@ -6,10 +6,9 @@ import { createMediaHandler } from '../../drive-stream.mjs';
 import { asOptimizedFile, parseOptimizedManifest, renditions } from '../../optimized-delivery.mjs';
 
 async function loadPublishedFile(id) {
-  if (!publicConfig.supabaseUrl || !publicConfig.supabasePublishableKey) return null;
+  if (!publicConfig.apiUrl) return null;
   const key = encodeURIComponent(`drive:drive:${id}`);
-  const response = await fetch(`${publicConfig.supabaseUrl}/rest/v1/bailacue_web_content?key=eq.${key}&select=payload`, {
-    headers: { apikey: publicConfig.supabasePublishableKey },
+  const response = await fetch(`${publicConfig.apiUrl}/rest/v1/bailacue_web_content?key=eq.${key}&select=payload`, {
     signal: AbortSignal.timeout(6000),
     cache: 'no-store',
   });
@@ -23,16 +22,15 @@ let manifestExpiresAt = 0;
 
 // Is this id one of the smaller copies listed in the database?
 async function loadOptimizedFile(id) {
-  if (!publicConfig.supabaseUrl || !publicConfig.supabasePublishableKey) return null;
+  if (!publicConfig.apiUrl) return null;
   if (Date.now() > manifestExpiresAt) {
-    // A short server-side cache limits Supabase requests when Chrome seeks many
+    // A short server-side cache limits database requests when Chrome seeks many
     // adjacent byte ranges. A failed refresh never grants new media access.
     manifestCache = null;
     manifestExpiresAt = Date.now() + 15000;
     const key = encodeURIComponent('optimized:manifest');
     try {
-      const response = await fetch(`${publicConfig.supabaseUrl}/rest/v1/bailacue_web_content?key=eq.${key}&select=payload`, {
-        headers: { apikey: publicConfig.supabasePublishableKey },
+      const response = await fetch(`${publicConfig.apiUrl}/rest/v1/bailacue_web_content?key=eq.${key}&select=payload`, {
         signal: AbortSignal.timeout(6000), cache: 'no-store',
       });
       if (response.ok) {

@@ -1,8 +1,8 @@
--- Access rules for the Neon database, ported from the Supabase project (anon -> anonymous).
+-- Access rules for the Neon database.
 -- Run once as the database owner, after Neon Auth and the Data API are enabled.
 begin;
 
--- Old Supabase user ids stay in the rows; the new logins have new ids, so these links cannot be enforced.
+-- Old user ids stay in the rows; the new logins have new ids, so these links cannot be enforced.
 do $$ declare c record; begin
   for c in select conrelid::regclass t, conname from pg_constraint
            where contype='f' and confrelid = to_regclass('supabase_auth_stub.users')

@@ -1,5 +1,7 @@
 > Historical Me+ deployment documentation. Retired from the mobile app in the local-first release. See [current local storage](LOCAL-STORAGE.md). This document is not a deployment instruction or permission to change production.
 
+> **Update 2026-12-13:** the `develop` branch runs on Netlify and Neon only. Mentions of Supabase below describe the previous setup. Current setup: [`neon/README.md`](../neon/README.md).
+
 # Scoped Me+ integration
 
 The existing production Me+ project is the user-approved database target. The

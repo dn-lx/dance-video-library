@@ -1,11 +1,10 @@
 // Where the player gets its media: optimized copies (R2 or Drive) and YouTube's player script.
 // Used by player.mjs and player-controls.mjs.
 import { renditions } from './optimized-delivery.mjs';
-import publicConfig from './public-config.json' with { type: 'json' };
-// A smaller copy lives either in Cloudflare R2 (via the old Supabase function) or in Google Drive.
+// A smaller copy lives either in Cloudflare R2 (served through /api/r2/media) or in Google Drive.
 export function renditionUrl(copy) {
   return copy?.r2Key
-    ? `${publicConfig.supabaseUrl}/functions/v1/bailacue-r2/media?key=${encodeURIComponent(copy.r2Key)}`
+    ? `/api/r2/media?key=${encodeURIComponent(copy.r2Key)}`
     : `/api/drive-video/${copy?.driveId || ''}`;
 }
 export function renditionIdentity(copy) { return copy?.r2Key || copy?.driveId || ''; }

@@ -1,14 +1,13 @@
 import Foundation
 import Combine
 
-/// Publishes only through BailaCue's existing Supabase RLS-authorized owner account.
-/// This uses public config from the develop site. No service-role key is embedded.
+/// Publishes only through BailaCue's owner account (Neon Auth and Row Level Security).
+/// This uses public config from the develop site. No server key is embedded.
 @MainActor
 final class BailaCuePublisher: ObservableObject {
     @Published private(set) var authorized = false
     private struct PublicConfig: Decodable {
-        let supabaseUrl: String
-        let supabasePublishableKey: String
+        let apiUrl: String
     }
     private var config: PublicConfig?
     private var jwt = ""
@@ -31,7 +30,7 @@ final class BailaCuePublisher: ObservableObject {
         }
         let config = try await loadConfig()
         let body = try JSONSerialization.data(withJSONObject: ["email": email, "password": password])
-        let response = try await call(config.supabaseUrl + "/auth/v1/token?grant_type=password",
+        let response = try await call(config.apiUrl + "/auth/v1/token?grant_type=password",
                                       method: "POST", body: body, auth: false)
         let payload = try dictionary(response)
         try acceptSession(payload)
@@ -74,7 +73,7 @@ final class BailaCuePublisher: ObservableObject {
         }
         if builtInCatalogueIDs?.contains(sourceKey) == true { return }
         let config = try await loadConfig()
-        var url = URLComponents(string: config.supabaseUrl + "/rest/v1/bailacue_web_content")!
+        var url = URLComponents(string: config.apiUrl + "/rest/v1/bailacue_web_content")!
         url.queryItems = [.init(name: "key", value: "eq.drive:" + sourceKey),
                           .init(name: "select", value: "key")]
         let response = try await call(url.url!.absoluteString, method: "GET", body: nil, auth: true)
@@ -109,7 +108,7 @@ final class BailaCuePublisher: ObservableObject {
         var merged = current
         // Merge any already-published copies first, so this iPad never drops
         // quality mappings created by another authorized processor.
-        var url = URLComponents(string: config.supabaseUrl + "/rest/v1/bailacue_web_content")!
+        var url = URLComponents(string: config.apiUrl + "/rest/v1/bailacue_web_content")!
         url.queryItems = [.init(name: "key", value: "eq." + key),
                           .init(name: "select", value: "payload")]
         let fetched = try await call(url.url!.absoluteString, method: "GET", body: nil, auth: true)
@@ -140,19 +139,19 @@ final class BailaCuePublisher: ObservableObject {
         let config = try await loadConfig()
         try await ensureSession()
         let body = try JSONSerialization.data(withJSONObject: [["key": key, "payload": payload]])
-        let url = config.supabaseUrl + "/rest/v1/bailacue_web_content?on_conflict=key"
+        let url = config.apiUrl + "/rest/v1/bailacue_web_content?on_conflict=key"
         _ = try await call(url, method: "POST", body: body, auth: true,
                            prefer: "resolution=merge-duplicates,return=minimal")
     }
 
     private func verifyOwner() async throws {
         let config = try await loadConfig()
-        let user = try dictionary(try await call(config.supabaseUrl + "/auth/v1/user",
+        let user = try dictionary(try await call(config.apiUrl + "/auth/v1/user",
                                                  method: "GET", body: nil, auth: true))
         guard let id = user["id"] as? String, !id.isEmpty else {
             throw ProcessorError.request("The BailaCue account could not be verified.")
         }
-        var parts = URLComponents(string: config.supabaseUrl + "/rest/v1/bailacue_web_admins")!
+        var parts = URLComponents(string: config.apiUrl + "/rest/v1/bailacue_web_admins")!
         parts.queryItems = [.init(name: "select", value: "user_id"),
                             .init(name: "user_id", value: "eq." + id)]
         let rows = try await call(parts.url!.absoluteString, method: "GET", body: nil, auth: true)
@@ -170,10 +169,10 @@ final class BailaCuePublisher: ObservableObject {
             throw ProcessorError.request("BailaCue public configuration is unavailable.")
         }
         let value = try JSONDecoder().decode(PublicConfig.self, from: data)
-        guard let host = URL(string: value.supabaseUrl)?.host,
-              host.hasSuffix(".supabase.co"),
-              value.supabaseUrl.hasPrefix("https://"),
-              value.supabasePublishableKey.hasPrefix("sb_publishable_") else {
+        guard let url = URL(string: value.apiUrl),
+              url.scheme == "https",
+              url.host?.hasSuffix("bailacue.netlify.app") == true,
+              url.path == "/neon" else {
             throw ProcessorError.invalid("BailaCue public configuration is invalid.")
         }
         config = value
@@ -191,7 +190,7 @@ final class BailaCuePublisher: ObservableObject {
         }
         let config = try await loadConfig()
         let body = try JSONSerialization.data(withJSONObject: ["refresh_token": token])
-        let data = try await call(config.supabaseUrl + "/auth/v1/token?grant_type=refresh_token",
+        let data = try await call(config.apiUrl + "/auth/v1/token?grant_type=refresh_token",
                                   method: "POST", body: body, auth: false)
         try acceptSession(dictionary(data))
     }
@@ -220,12 +219,11 @@ final class BailaCuePublisher: ObservableObject {
             throw ProcessorError.invalid("Unsafe BailaCue API URL.")
         }
         let config = try await loadConfig()
-        guard url.host == URL(string: config.supabaseUrl)?.host else {
+        guard url.host == URL(string: config.apiUrl)?.host else {
             throw ProcessorError.invalid("Unexpected API host.")
         }
         var request = URLRequest(url: url)
         request.httpMethod = method
-        request.setValue(config.supabasePublishableKey, forHTTPHeaderField: "apikey")
         if auth { request.setValue("Bearer " + jwt, forHTTPHeaderField: "Authorization") }
         if let body {
             request.httpBody = body

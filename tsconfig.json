@@ -4,8 +4,6 @@
     "strict": true
   },
   "exclude": [
-    "node_modules",
-    "supabase/functions",
-    "archive"
+    "node_modules"
   ]
 }

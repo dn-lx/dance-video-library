@@ -39,6 +39,7 @@ flowchart TB
     F1["Function '/neon/*': database and sign-in go-between"]
     F2["Function '/api/drive-video': sends video pieces"]
     F3["Function '/api/photos-picker': Google Photos go-between"]
+    F4["Function '/api/r2': R2 playback and upload links"]
   end
   subgraph neon["Neon"]
     NA["Neon Auth: checks passwords"]
@@ -48,7 +49,6 @@ flowchart TB
     GD["Google Drive: video files"]
     YT["YouTube"]
     GP["Google Photos"]
-    SB["Supabase (old backend): R2 video links and saved Drive login"]
     R2["Cloudflare R2: smaller video copies"]
     DB["Dropbox"]
     GS["Google Sheets"]
@@ -66,8 +66,8 @@ flowchart TB
   S --> F3
   F1 --> NA
   F1 --> ND
-  F1 -. "R2 playback only" .-> SB
-  SB --> R2
+  F4 --> ND
+  F4 --> R2
   F2 --> GD
   F3 --> GP
   S --> YT
@@ -100,9 +100,7 @@ flowchart LR
   R --> A["assets/ : logos and icons"]
   R --> T["tests/ : automatic checks for the phone app"]
   R --> N["neon/ : database rules for Neon"]
-  R --> SU["supabase/ : old backend. PARTLY STILL USED"]
-  R --> I["ipad-processor/ : separate iPad prototype, still on Supabase"]
-  R --> AR["archive/ : retired code. NOT USED"]
+  R --> I["ipad-processor/ : separate iPad prototype"]
   R --> D["docs/ : documents like this one"]
   R --> SC["scripts/ : helper scripts for builds"]
   R --> G[".github/ : checks that run on GitHub"]
@@ -146,7 +144,7 @@ flowchart TD
   PL --> OPT
   PL --> SW["media-worker.js : adds your Google key to video requests"]
   ADM --> NF["netlify/functions/neon.mjs"]
-  NF --> NC["neon-compat.mjs : translates to Neon"]
+  NF --> NC["neon-api.mjs : translates to Neon"]
   PL --> DM["netlify/functions/drive-media.mjs"]
   DM --> DS["drive-stream.mjs : safe video sender"]
 ```
@@ -172,13 +170,10 @@ The website has these pages. The part after `#` in the address picks the page.
 When the page opens, it reads the catalogue first, then the database. The
 database wins if they disagree.
 
-### 4.3 The "translator" for Neon
+### 4.3 The site's own database address
 
-The website was first written for **Supabase** (a different database service).
-Later the database moved to **Neon**. Instead of rewriting the website,
-`neon-compat.mjs` pretends to be Supabase. It receives the old style of request
-and turns it into a Neon request. That is why you still see the word "supabase"
-in variable names.
+The website calls `/neon/*`. `neon-api.mjs` answers it: it signs people in with
+Neon Auth and passes database reads and writes to Neon.
 
 ## 5. The database (website only)
 
@@ -270,7 +265,7 @@ sequenceDiagram
   actor O as Owner
   participant A as app.js
   participant C as admin.mjs
-  participant T as neon-compat.mjs on Netlify
+  participant T as neon-api.mjs on Netlify
   participant N as Neon Auth
   participant D as Neon database
   O->>A: Type email and password
@@ -301,7 +296,7 @@ sequenceDiagram
   participant A as app.js
   participant L as Browser storage
   participant C as admin.mjs
-  participant T as neon-compat.mjs
+  participant T as neon-api.mjs
   participant D as Neon database
   U->>A: Change title or rating
   A->>L: Save at once
@@ -337,7 +332,7 @@ sequenceDiagram
 ```
 
 If a smaller copy exists, the player prefers it. Copies stored in Cloudflare R2
-are fetched through the old Supabase function. If you connected your own Google
+are fetched through `/api/r2/media`, which gives a short download link. If you connected your own Google
 account, the browser can fetch from Drive directly (`media-worker.js`).
 
 ### 6.4 Someone makes a mix
@@ -368,12 +363,10 @@ A YouTube link is simple: `app.js` saves a `youtube:<id>` row.
 A file upload goes through `studio-ui.mjs` and `drive.mjs` to Google Drive, then
 may be made smaller by `browser-compressor.mjs`.
 
-**Currently broken or limited on the Neon version:**
+**Things to know:**
 
-- Connecting Google Drive tries to save the connection with the old Supabase
-  function, which does not accept a Neon login.
-- Uploading smaller copies to R2 is not available (the translator answers
-  "not implemented").
+- The Google Drive connection lasts for the browser tab, about one hour. Then click Connect again.
+- R2 playback and uploads need the `BAILACUE_R2_*` settings in Netlify.
 - The Google Photos button calls `connection.authorize`, which `drive.mjs` does
   not have, so it appears to fail.
 
@@ -560,7 +553,7 @@ The Today screen shows **Daily Picks**, chosen by `src/core/recommendations.ts`.
 | Colours and spacing | `web/styles.css`, `web/studio.css`, `web/interface-*.css` (eight parts, loaded in the order in `web/index.html`), `web/polish.css` |
 | The video player | `web/player.mjs`, `web/player-controls.mjs` (buttons, fullscreen), `web/player-sources.mjs` (renditions, YouTube) |
 | Sign-in, saving to the database | `web/admin.mjs` |
-| How requests reach Neon | `web/neon-compat.mjs` |
+| How requests reach Neon | `web/neon-api.mjs` |
 | Who may read or write the database | `neon/access.sql` (must also be run on Neon) |
 | Label manager, upload page | `web/studio-ui.mjs`, `web/label-ui.mjs` |
 | Google Drive upload | `web/drive.mjs` |
@@ -634,13 +627,10 @@ Video trimming needs a real build. It does not work in "Expo Go".
 
 | What | Status |
 |---|---|
-| `archive/meplus/` | Retired account system. Not used. |
-| `supabase/` | Old backend. The R2 video function is still used for playback. |
-| `ipad-processor/` | Prototype that still talks to Supabase. |
+| `ipad-processor/` | Separate iPad prototype. Not built or tested here. |
 | `web/stream-api.mjs`, most of `web/stream-admin.mjs` | Retired Cloudflare Stream feature. |
 | `web/netlify/functions/stream.mjs` | Only answers "this is switched off". |
 | "Today" and daily picks code in `web/app.js` | No page shows it any more. |
-| Names containing `supabase` in `web/` | Now point to the Neon translator. |
 | `src/app/account.tsx`, `src/app/sharing.tsx` | Kept so old links still lead somewhere useful. |
 
 ## 11. Glossary

@@ -25,7 +25,9 @@ const { writeFile } = await import('node:fs/promises');
 const configuredId = process.env.BAILACUE_GOOGLE_CLIENT_ID || '';
 const publicDefaults = JSON.parse(await readFile(resolve(root, 'public-config.json'), 'utf8'));
 if (configuredId && !/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(configuredId)) throw new Error('BAILACUE_GOOGLE_CLIENT_ID must be a public web client ID.');
-const connection = { supabaseUrl: process.env.BAILACUE_SUPABASE_URL || publicDefaults.supabaseUrl || '', supabasePublishableKey: process.env.BAILACUE_SUPABASE_PUBLISHABLE_KEY || publicDefaults.supabasePublishableKey || '' };
+// Each Netlify build talks to its own /neon; BAILACUE_API_URL overrides that.
+const site = process.env.NETLIFY === 'true' && (process.env.CONTEXT === 'production' ? process.env.URL : process.env.DEPLOY_PRIME_URL);
+const connection = { apiUrl: process.env.BAILACUE_API_URL || (site ? `${site}/neon` : publicDefaults.apiUrl) || '' };
 await writeFile(resolve(dist, 'public-config.json'), JSON.stringify({ googleClientId: configuredId, ...connection }));
 // Netlify functions import the source file and are bundled after this build, so they need this branch's address too.
 if (process.env.NETLIFY === 'true') await writeFile(resolve(root, 'public-config.json'), `${JSON.stringify(connection, null, 2)}\n`);

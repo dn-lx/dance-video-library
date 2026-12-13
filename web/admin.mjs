@@ -1,25 +1,18 @@
 // DanceVideoLibraryAdmin: the website's only door to the shared database (read, save, sign in).
-// Used by app.js. It speaks Supabase-style requests; on the Neon version neon-compat.mjs answers them.
-// Public reading/metadata editing and owner-only source management.
-// Only a Supabase publishable key is used in the browser; Postgres RLS owns authorization.
+// Used by app.js. It calls our own API at /neon/* (netlify/functions/neon.mjs).
+// No key is used in the browser; Neon Row Level Security owns authorization.
 const SESSION_KEY = 'bailacue:web:admin-session:v1';
 
 export class DanceVideoLibraryAdmin {
-  constructor() { this.url = ''; this.key = ''; this.session = null; this.isAdmin = false; }
+  constructor() { this.url = ''; this.session = null; this.isAdmin = false; }
 
   configure(config = {}) {
-    // Database test branch: our own /neon path stands in for Supabase (see neon-compat.mjs).
-    if (/^https:\/\/[a-z0-9.-]+\.netlify\.app\/neon$/.test(config.supabaseUrl || '') && config.supabasePublishableKey === 'neon') {
-      this.url = config.supabaseUrl; this.key = 'neon'; return true;
-    }
-    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.supabaseUrl || '')) return false;
-    if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.supabasePublishableKey || '')) return false;
-    this.url = config.supabaseUrl;
-    this.key = config.supabasePublishableKey;
+    if (!/^https:\/\/[a-z0-9.-]+\.netlify\.app\/neon$/.test(config.apiUrl || '')) return false;
+    this.url = config.apiUrl;
     return true;
   }
 
-  get ready() { return !!(this.url && this.key); }
+  get ready() { return !!this.url; }
 
   get isSignedIn() { return !!this.session; }
 
@@ -31,7 +24,6 @@ export class DanceVideoLibraryAdmin {
     const response = await fetch(this.url + path, {
       method, cache: 'no-store',
       headers: {
-        apikey: this.key,
         ...(auth ? { Authorization: `Bearer ${this.session.access_token}` } : {}),
         ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...headers,
@@ -122,9 +114,9 @@ export class DanceVideoLibraryAdmin {
   async presignR2Upload(video, quality, filename, size, signal) {
     if (!this.isAdmin || !this.session?.access_token) throw new Error('Only the BailaCue administrator can upload videos.');
     await this.ensureSession();
-    const response = await fetch(`${this.url}/functions/v1/bailacue-r2/upload`, {
+    const response = await fetch(new URL('/api/r2/upload', this.url).href, {
       method: 'POST', cache: 'no-store', signal,
-      headers: { apikey: this.key, Authorization: `Bearer ${this.session.access_token}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${this.session.access_token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ videoId: video.id, quality, filename, size }),
     });
     const data = await response.json().catch(() => ({}));

@@ -2,16 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DanceVideoLibraryAdmin } from '../admin.mjs';
 
-const URL = 'https://example.supabase.co';
-const KEY = 'sb_publishable_test_only';
+const URL = 'https://example.netlify.app/neon';
 const OWNER = '11111111-1111-4111-8111-111111111111';
 
 test('a visitor can browse but cannot publish without owner login', async () => {
   const client = new DanceVideoLibraryAdmin();
-  client.configure({ supabaseUrl: URL, supabasePublishableKey: KEY });
+  client.configure({ apiUrl: URL });
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
-    assert.equal(init.headers.apikey, KEY);
+    assert.equal(init.headers.apikey, undefined);
     assert.equal(init.headers.Authorization, undefined);
     assert.match(url, /bailacue_web_content/);
     return Response.json([{ key: 'labels', payload: { items: [] } }]);
@@ -44,14 +43,14 @@ test('verified owner session persists across page loads and controls writes', as
   };
   try {
     const admin = new DanceVideoLibraryAdmin();
-    assert.equal(admin.configure({ supabaseUrl: URL, supabasePublishableKey: KEY }), true);
+    assert.equal(admin.configure({ apiUrl: URL }), true);
     await admin.signIn('owner@example.test', 'fake-password');
     assert.equal(admin.isAdmin, true);
     assert.ok(entries.size);
     await admin.put('labels', { items: [] });
     assert.ok(requests.some(x => x.url.includes('bailacue_web_content') && x.init.headers.Authorization === 'Bearer owner-jwt'));
     const resumed = new DanceVideoLibraryAdmin();
-    resumed.configure({ supabaseUrl: URL, supabasePublishableKey: KEY });
+    resumed.configure({ apiUrl: URL });
     assert.equal(await resumed.restore(), true);
     await resumed.signOut();
     assert.equal(resumed.isAdmin, false);
@@ -75,7 +74,7 @@ test('a non-admin account signs in, persists and cannot write', async () => {
   };
   try {
     const admin = new DanceVideoLibraryAdmin();
-    admin.configure({ supabaseUrl: URL, supabasePublishableKey: KEY });
+    admin.configure({ apiUrl: URL });
     assert.equal(await admin.signIn('another@example.test', 'fake-password'), false);
     assert.equal(admin.isAdmin, false);
     assert.equal(admin.isSignedIn, true);
@@ -83,7 +82,7 @@ test('a non-admin account signs in, persists and cannot write', async () => {
     await assert.rejects(() => admin.put('labels', {}), /Only the BailaCue administrator/);
     await assert.rejects(() => admin.remove('labels'), /Only the BailaCue administrator/);
     const resumed = new DanceVideoLibraryAdmin();
-    resumed.configure({ supabaseUrl: URL, supabasePublishableKey: KEY });
+    resumed.configure({ apiUrl: URL });
     assert.equal(await resumed.restore(), false);
     assert.equal(resumed.isSignedIn, true);
     assert.equal(resumed.isAdmin, false);

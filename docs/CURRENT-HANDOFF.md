@@ -1,5 +1,7 @@
 # Current handoff
 
+> **Update 2026-12-13:** the `develop` branch runs on Netlify and Neon only. Mentions of Supabase below describe the previous setup. Current setup: [`neon/README.md`](../neon/README.md).
+
 ## 2026-11-26 · compact web video titles
 
 GitHub had deleted `develop` after PR #20 merged. Restored integration from

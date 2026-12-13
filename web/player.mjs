@@ -189,7 +189,7 @@ export class StudioPlayer extends PlayerControls {
           const mediaUrl = new URL(media.getAttribute('src') || '', location.href);
           const sourceSegments = mediaUrl.pathname.split('/');
           const currentFileId = sourceSegments.length === 4 && sourceSegments[1] === 'api' && sourceSegments[2] === 'drive-video'
-            ? sourceSegments[3] : mediaUrl.pathname.endsWith('/functions/v1/bailacue-r2/media') ? mediaUrl.searchParams.get('key') : null;
+            ? sourceSegments[3] : mediaUrl.pathname === '/api/r2/media' ? mediaUrl.searchParams.get('key') : null;
           if (video.provider === 'drive' && currentFileId && currentFileId !== video.providerId) {
             // This also covers errors after a manual quality change, not just
             // failures of the first optimized file selected on open().

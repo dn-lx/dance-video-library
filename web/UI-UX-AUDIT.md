@@ -1,5 +1,7 @@
 # BailaCue interface audit · 0.5
 
+> **Update 2026-12-13:** the `develop` branch runs on Netlify and Neon only. Mentions of Supabase below describe the previous setup. Current setup: [`neon/README.md`](../neon/README.md).
+
 Scope: Today, Library/Favourites, Practice, Labels, Add videos, Settings,
 YouTube form, player, display settings, fullscreen, loading/error/preview states,
 and keyboard interaction. Applies to the develop web app; no data migration.

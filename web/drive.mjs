@@ -1,6 +1,6 @@
 // Talks to Google Drive from the browser: sign in with Google, list the dance folders and
 // upload videos. Used by app.js, studio-ui.mjs and browser-compressor.mjs.
-// Note: saving the Google connection still goes to the old Supabase function.
+// The Google access token is kept in this browser tab only, until it expires (about one hour).
 import { COMPRESSED_FOLDERS, OPTIMIZED_PRESET, QUALITIES } from './optimized-delivery.mjs';
 import { SOURCES } from './core.mjs';
 import { mapDriveFile, nextNumber, numberedName } from './studio-model.mjs';
@@ -71,34 +71,23 @@ function googleSdk() {
   });
   return scriptPromise;
 }
+const DRIVE_KEY = 'bailacue:web:drive-token:v1';
 export class DriveConnection {
   constructor(clientId = '') { this.clientId = clientId; this.accessToken = ''; this.expiresAt = 0; this.client = null; }
   get connected() { return !!this.accessToken && Date.now() < this.expiresAt; }
   async prepare() {
-    if (!this.connected) await this.restoreMePlus();
+    if (!this.connected) this.restore();
     if (!this.connected && this.clientId) await googleSdk();
   }
-  // Leftover from the Supabase setup: asks the old function for a saved Google connection.
-  // A Neon login is not accepted there.
-  async restoreMePlus() {
-    const raw = globalThis.localStorage?.getItem('bailacue:web:admin-session:v1');
-    if (!raw) return false;
-    const session = JSON.parse(raw);
-    if (!session?.access_token) return false;
-    const response = await fetch('https://wbqnctrvxohxwiaignhg.supabase.co/functions/v1/bailacue-google-oauth/token', {
-      method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: '{}',
-    });
-    if (!response.ok) {
-      const result = await response.json().catch(() => ({}));
-      this.connectionError = result.error || 'Connect Google Drive to continue.';
-      return false;
-    }
-    const result = await response.json();
-    if (!result.access_token) return false;
-    this.accessToken = result.access_token;
-    this.expiresAt = Date.now() + Math.max(0, Number(result.expires_in) - 60) * 1000;
-    this.connectionError = '';
-    return true;
+  // Reuses the connection made earlier in this tab, while it is still valid.
+  restore() {
+    try {
+      const saved = JSON.parse(globalThis.sessionStorage?.getItem(DRIVE_KEY) || 'null');
+      if (!saved?.accessToken || Date.now() >= saved.expiresAt) return false;
+      this.accessToken = saved.accessToken;
+      this.expiresAt = saved.expiresAt;
+      return true;
+    } catch { return false; }
   }
   async connect() {
     if (!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(this.clientId)) throw new Error('BailaCue Google OAuth client ID is missing.');
@@ -112,23 +101,15 @@ export class DriveConnection {
       });
       client.requestAccessToken({ prompt: 'consent' });
     });
-    const raw = globalThis.localStorage?.getItem('bailacue:web:admin-session:v1');
-    const session = raw ? JSON.parse(raw) : null;
-    if (!session?.access_token) throw new Error('Sign in as administrator first.');
-    const saved = await fetch('https://wbqnctrvxohxwiaignhg.supabase.co/functions/v1/bailacue-google-oauth/save', {
-      method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ access_token: response.access_token }),
-    });
-    const result = await saved.json().catch(() => ({}));
-    if (!saved.ok) throw new Error(result.error || 'Google connection could not be saved.');
     this.accessToken = response.access_token;
-    this.expiresAt = Date.now() + Math.max(0, Number(result.expires_in) - 60) * 1000;
+    this.expiresAt = Date.now() + Math.max(0, (Number(response.expires_in) || 3600) - 60) * 1000;
     this.connectionError = '';
+    globalThis.sessionStorage?.setItem(DRIVE_KEY, JSON.stringify({ accessToken: this.accessToken, expiresAt: this.expiresAt }));
   }
-  disconnect() { this.accessToken = ''; this.expiresAt = 0; this.client = null; }
+  disconnect() { this.accessToken = ''; this.expiresAt = 0; this.client = null; globalThis.sessionStorage?.removeItem(DRIVE_KEY); }
   token() { return this.connected ? this.accessToken : ''; }
   async request(url, options = {}) {
-    if (!this.connected) await this.restoreMePlus().catch(() => false);
+    if (!this.connected) this.restore();
     if (!this.connected) throw new Error('Connect Google to continue. Google authorization has expired or is not connected.');
     const response = await fetch(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${this.accessToken}` } });
     if (response.status === 401) { this.disconnect(); throw new Error('Google authorization expired. Reconnect, then retry this upload.'); }

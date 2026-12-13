@@ -1,4 +1,3 @@
 {
-  "supabaseUrl": "https://develop--bailacue.netlify.app/neon",
-  "supabasePublishableKey": "neon"
+  "apiUrl": "https://develop--bailacue.netlify.app/neon"
 }

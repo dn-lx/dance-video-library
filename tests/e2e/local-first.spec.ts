@@ -35,7 +35,7 @@ test("migrates an old library, removes labels globally, exports and reviews reco
   const backend: string[] = [],
     errors: string[] = [];
   page.on("request", (request) => {
-    if (/supabase|bailacue-api/.test(request.url()))
+    if (/neon|bailacue-api/.test(request.url()))
       backend.push(request.url());
   });
   page.on("pageerror", (e) => errors.push(e.message));

@@ -1,5 +1,7 @@
 # BailaCue project memory
 
+> **Update 2026-12-13:** the `develop` branch runs on Netlify and Neon only. Mentions of Supabase below describe the previous setup. Current setup: [`neon/README.md`](../neon/README.md).
+
 BailaCue is a local-first Salsa/Bachata practice library built with React Native, TypeScript and Expo. README reports Expo SDK 58 and native/web targets; handoff describes SQLite native and IndexedDB web storage. Verify in source before changing.
 
 - Preserve original media; edits/encodes are separate outputs.

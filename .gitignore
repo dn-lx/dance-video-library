@@ -16,7 +16,6 @@ test-results/
 *.log
 .DS_Store
 
-/supabase/.temp/
 
 /modules/**/build/
 /modules/**/.cxx/
@@ -26,7 +25,6 @@ test-results/
 __pycache__/
 
 # Archived CLI cache is not application source
-/archive/meplus/supabase/.temp/
 
 # Netlify local state and separate static web output
 .netlify/

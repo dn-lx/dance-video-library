@@ -27,15 +27,15 @@ export function validUpload(file, video) {
 export function createStreamHandler({ catalogue, publicConfig, fetcher = fetch, env }) {
   if (!catalogue?.videos?.length || catalogue.rootFolderId !== ROOT) throw new Error('Invalid fixed catalogue.');
   if (typeof env !== 'function') throw new Error('Secret environment accessor required.');
-  const supabase = publicConfig.supabaseUrl, key = publicConfig.supabasePublishableKey;
-  const headers = bearer => ({ apikey: key, ...(bearer ? { Authorization: bearer } : {}) });
+  const api = publicConfig.apiUrl;
+  const headers = bearer => (bearer ? { Authorization: bearer } : {});
   async function knownSource(videoId) {
     if (!DRIVE_ID.test(videoId)) return null;
     const local = catalogue.videos.find(v => v.id === videoId);
     let video = local;
     if (!video) {
       const query = encodeURIComponent('drive:' + videoId);
-      const response = await fetcher(`${supabase}/rest/v1/bailacue_web_content?select=payload&key=eq.${query}`, { headers: headers(), cache: 'no-store' });
+      const response = await fetcher(`${api}/rest/v1/bailacue_web_content?select=payload&key=eq.${query}`, { headers: headers(), cache: 'no-store' });
       if (response.ok) video = (await response.json())?.[0]?.payload;
     }
     if (!video || video.provider !== 'drive' || video.id !== videoId || videoId !== 'drive:' + video.providerId ||
@@ -45,11 +45,11 @@ export function createStreamHandler({ catalogue, publicConfig, fetcher = fetch, 
   async function owner(req) {
     const bearer = req.headers.get('Authorization') || '';
     if (!/^Bearer [A-Za-z0-9._~-]+$/.test(bearer)) return null;
-    const u = await fetcher(`${supabase}/auth/v1/user`, { headers: headers(bearer), cache: 'no-store' });
+    const u = await fetcher(`${api}/auth/v1/user`, { headers: headers(bearer), cache: 'no-store' });
     if (!u.ok) return null;
     const user = await u.json();
     if (!/^[0-9a-f-]{36}$/i.test(user?.id || '')) return null;
-    const r = await fetcher(`${supabase}/rest/v1/bailacue_web_admins?select=user_id&user_id=eq.${encodeURIComponent(user.id)}`, { headers: headers(bearer), cache: 'no-store' });
+    const r = await fetcher(`${api}/rest/v1/bailacue_web_admins?select=user_id&user_id=eq.${encodeURIComponent(user.id)}`, { headers: headers(bearer), cache: 'no-store' });
     if (!r.ok) return null;
     const adminRows = await r.json();
     return adminRows.some(row => row.user_id === user.id) ? bearer : null;
@@ -127,7 +127,7 @@ export function createStreamHandler({ catalogue, publicConfig, fetcher = fetch, 
       const delivery = streamFromApi(v);
       if (!delivery) return error(409, 'Video is encoded but has no validated public streaming URL.');
       try {
-        const published = await fetcher(`${supabase}/rest/v1/bailacue_web_content?on_conflict=key`, {
+        const published = await fetcher(`${api}/rest/v1/bailacue_web_content?on_conflict=key`, {
           method: 'POST',
           headers: { ...headers(bearer), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
           body: JSON.stringify([{ key: 'stream:' + videoId, payload: delivery }]),

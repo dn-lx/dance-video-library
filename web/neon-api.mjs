@@ -1,9 +1,7 @@
-// Test branch "develop": answers the Supabase-shaped calls BailaCue makes, using Neon.
-// Only public addresses here; Neon Row Level Security owns authorization.
+// BailaCue's own API at /neon/*: sign-in (/auth/v1/*) and database reads and writes (/rest/v1/*).
+// Sign-in is Neon Auth and the data is in Neon; Row Level Security owns authorization.
 const AUTH = process.env.NEON_AUTH_URL; // Netlify variable, per branch
 const DATA = process.env.NEXT_PUBLIC_NEON_DATA_API_URL; // Netlify variable, per branch
-// Video files stay in R2 and are still handed out by this public Supabase function.
-const R2_MEDIA = 'https://wbqnctrvxohxwiaignhg.supabase.co/functions/v1/bailacue-r2/media';
 
 const json = (value, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (status, message) => json({ message }, status);
@@ -14,7 +12,7 @@ const claims = token => {
 const cookieFrom = token => Buffer.from(String(token || ''), 'base64url').toString()
   .split('; ').filter(part => /^__Secure-neon-auth\.[\w.-]+=[^;,\s]+$/.test(part)).join('; ');
 
-export function createNeonCompat({ fetcher = fetch } = {}) {
+export function createNeonApi({ fetcher = fetch } = {}) {
   let anonymous = { token: '', expires: 0 };
 
   // Neon needs a token even for visitors. Fetch one and reuse it while it is valid.
@@ -27,7 +25,7 @@ export function createNeonCompat({ fetcher = fetch } = {}) {
     return token;
   }
 
-  // Builds the session shape the old code expects. The Neon cookie is carried inside "refresh_token".
+  // Builds the session the app stores. The Neon cookie is carried inside "refresh_token".
   async function session(cookie) {
     const response = await fetcher(`${AUTH}/token`, { headers: { cookie }, cache: 'no-store' });
     const token = response.ok ? (await response.json())?.token : null;
@@ -39,7 +37,7 @@ export function createNeonCompat({ fetcher = fetch } = {}) {
     });
   }
 
-  // Sign in, renew, "who am I" and sign out, translated to Neon Auth.
+  // Sign in, renew, "who am I" and sign out, on Neon Auth.
   async function auth(request, url, path) {
     const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
     const origin = request.headers.get('origin') || url.origin;
@@ -98,10 +96,6 @@ export function createNeonCompat({ fetcher = fetch } = {}) {
     } catch {
       return fail(503, 'The BailaCue database is temporarily unavailable.');
     }
-    if (path === '/functions/v1/bailacue-r2/media' && ['GET', 'HEAD'].includes(request.method)) {
-      return new Response(null, { status: 302, headers: { Location: R2_MEDIA + url.search } });
-    }
-    if (path.startsWith('/functions/v1/')) return json({ error: 'Not available on the database test site yet.' }, 501);
     return fail(404, 'Not found.');
   };
 }

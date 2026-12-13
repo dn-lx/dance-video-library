@@ -10,7 +10,7 @@
 - Validate the resulting output video as H.264 and audio as AAC before uploading. Only MP4 renditions are added to the BailaCue playback manifest. MOV copies are saved in the same optimized Drive folders. Some source codecs or export presets may not produce compatible output and will be reported as errors; this version does **not** implement a separate AVAssetWriter fallback.
 - Upload each accepted rendition with an 8 MiB resumable Google Drive upload to the existing optimized Salsa/Bachata folder. Check for existing files by source/quality app properties and skip completed uploads on a later run.
 - Save queue + manifest after every successful quality, resume incomplete jobs, mark too-high resolutions unsupported, and reprocess a completed video when new qualities are selected.
-- Optional **BailaCue owner login** to publish newly imported originals and an optimized manifest automatically through existing Supabase RLS permissions; no service-role key and no new database.
+- Optional **BailaCue owner login** to publish newly imported originals and an optimized manifest automatically through the site's own API and Neon Row Level Security; no server key.
 - Keep the screen awake while a batch runs in the foreground. iPadOS may still suspend or terminate work if you leave the app, force-quit it, or lock the device.
 - Export a local manifest for backup/manual publication. The existing web player supports reading this exact v2 format.
 
@@ -36,7 +36,7 @@ Google authorization requires a registered iOS OAuth client and an exact callbac
 4. Set the URL scheme in `AppInfo.plist` to `com.googleusercontent.apps.12345-xyz` (the segment before `.apps.googleusercontent.com`, prefixed with `com.googleusercontent.apps.`). **Both files must match the same client ID.**
 5. Run the iPad app and tap **Connect Google**; authorize Drive. Then optionally sign in to **BailaCue owner publishing** using the existing BailaCue administrator credentials.
 
-No Google client secret, Google access token, Supabase service-role key, or owner password should be committed to the repository. The OAuth client ID is safe to put in source; it is not a secret.
+No Google client secret, Google access token, server key, or owner password should be committed to the repository. The OAuth client ID is safe to put in source; it is not a secret.
 
 The app currently requests the full Google Drive scope because it reads and copies originals, lists folders, and writes new renditions. Treat authorization accordingly.
 

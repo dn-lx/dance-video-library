@@ -96,7 +96,7 @@ button:disabled{cursor:not-allowed}
 .player-top{position:sticky;top:0;z-index:5;background:var(--surface);padding:10px 0;margin-top:-10px}
 @media(max-width:720px){.header-actions .button span:last-child{min-height:0}.header-actions .button{height:44px;padding-block:10px}}
 
-/* Public dance library: only the verified Supabase owner sees editing controls. */
+/* Public dance library: only the verified owner sees editing controls. */
 body:not(.is-admin) [data-admin-only] { display: none !important; }
 [hidden] { display: none !important; }
 .mix-options { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 16px; }

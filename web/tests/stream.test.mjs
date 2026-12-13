@@ -10,7 +10,7 @@ const uid = 'a'.repeat(32);
 const host = 'customer-example123.cloudflarestream.com';
 const video = { id: videoId, provider: 'drive', providerId: id, dance: 'Salsa', folderId: '1lVR5Pc-6SupJOfLIhcRE-oo69FUDM5Sm', size: 102400, filename: '0001.mp4' };
 const catalogue = { rootFolderId: '1elTpDpgefwwlnrSEFc8vyREt3HUpDS8P', videos: [video] };
-const publicConfig = { supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_test_key' };
+const publicConfig = { apiUrl: 'https://example.netlify.app/neon' };
 const enabled = key => ({ BAILACUE_STREAM_ENABLED:'true', BAILACUE_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32), BAILACUE_CLOUDFLARE_API_TOKEN:'private-test-token' })[key] || '';
 const request = (action, body = {}, bearer = true, origin = 'https://example.test') => new Request('https://example.test/api/stream/' + action, {
   method:'POST',

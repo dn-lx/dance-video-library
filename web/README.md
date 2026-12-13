@@ -30,34 +30,29 @@ For uploaded Drive files, **Uploaded to Drive** uses Drive's `createdTime` value
 The header shows **Sign out** (hidden until signed in), with password visibility and remembered owner access. Mobile viewers have a dedicated Settings shortcut, large touch targets, and accessible video result counts. See [UI-UX-AUDIT.md](UI-UX-AUDIT.md) for the latest refinements.
 
 ## Administration and authentication
-Any existing Supabase Auth account can sign in with email/password and stays
-signed in across reloads. Accounts listed in `bailacue_web_admins` get editing tools;
-for now a database trigger adds every new account to that list, so public sign-up
-must stay disabled in Supabase Auth. The client uses only the public publishable key. Tokens are
-restored from browser storage and refreshed as needed, until the user signs out.
-No signup flow is exposed.
+Accounts sign in with email and password (Neon Auth) and stay signed in across
+reloads. Only accounts listed in `bailacue_web_admins` get editing tools. No signup
+flow is exposed. The browser uses no key: it calls the site's own `/neon/*` address,
+and Neon Row Level Security decides what each visitor may do.
 
-The isolated tables `public.bailacue_web_admins` (every account) and
-`public.bailacue_web_content` were created in the connected Me+ Supabase project.
-They have row-level security: guests and logged users may read published content,
-edit annotations on known videos and add shared labels. The listed admin manages
+The tables `public.bailacue_web_admins` and `public.bailacue_web_content` live in the
+Neon project `dance-video-library`. Guests and signed-in users may read published
+content, edit annotations on known videos and add shared labels. An admin manages
 video sources and existing label definitions. Source records, automatic upload
 dates, content keys and shared-content deletion are outside public editing.
-Original Me+ domain and retired BailaCue tables remain untouched.
 
 Public content contains keys `labels`, `meta:<video-id>`,
 `drive:<video-id>`, and `youtube:<video-id>`. Browser legacy state is
 not copied to the shared library automatically. If an older browser had private
 labels, YouTube entries or notes, a one-time backup is retained locally; once
 signed in, the administrator can export that original from Settings and decide
-whether to import it into the new shared public collection. New metadata and new uploads
-are published through the authenticated Supabase Data API. The editor still
+whether to import it into the new shared public collection. The editor still
 requires separate Google Drive OAuth to upload original video files into the
 fixed Salsa/Bachata folders.
 
-The relevant migration is documented in `ADMIN-DATABASE.sql`. Do not grant
-edit access based on user-controlled metadata, and never embed a service-role key
-in browser code.
+Access rules are in `neon/access.sql`, table history in `neon/migrations/`. Do not
+grant edit access based on user-controlled metadata, and never put a server key in
+browser code.
 
 ## Adaptive delivery pilot (disabled until a paid provider is explicitly enabled)
 
@@ -79,7 +74,7 @@ cost planning. This was not enabled or charged for.
 
 The fixed catalogue is bundled in `web/catalogue.json` and existing functions
 serve those entries without viewer authentication. The media handler also checks
-the public Supabase content table for newly owner-published Drive files,
+the public content table for newly owner-published Drive files,
 validates their IDs, fixed-folder association and size, then serves them through
 the existing bounded range proxy without requiring a catalogue redeploy.
 Playback still depends on Drive's public sharing permissions, quotas and codecs. The public video popup no longer presents **Try Google Drive player** or **Open original** buttons. An automatic embedded preview may still appear when the direct video format cannot play, but that provider iframe cannot use BailaCue's custom fullscreen controls.

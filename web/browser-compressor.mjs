@@ -1,6 +1,6 @@
 // Owner tool that makes smaller copies of videos inside the browser, uploads them to
 // Cloudflare R2 and records them in the manifest. Shown on the Upload page (studio-ui.mjs).
-// The upload step needs the old Supabase function, so it does not work on the Neon version.
+// Upload links come from /api/r2/upload (netlify/functions/r2.mjs).
 import { OPTIMIZED_PRESET, OPTIMIZED_ROOT, QUALITIES, parseOptimizedManifest, renditions } from './optimized-delivery.mjs';
 
 const PROFILES = {

@@ -35,7 +35,7 @@ async function visitor(rows) {
   const patches=[];
   expose('fetch', async (url, options={}) => {
     const path=String(url);
-    if (path==='/public-config.json') return Response.json({supabaseUrl:'https://qa.supabase.co',supabasePublishableKey:'sb_publishable_fixture'});
+    if (path==='/public-config.json') return Response.json({apiUrl:'https://qa.netlify.app/neon'});
     if (path==='/catalogue.json') return Response.json(catalogue);
     if (path.includes('/auth/') || path.includes('bailacue_web_admins')) { authenticationRequests++; throw Error('A guest editor must not authenticate'); }
     assert.equal(options.headers.Authorization, undefined, 'Public requests must not require a session');

@@ -8,14 +8,12 @@ import {
 import { createMediaHandler } from '../drive-stream.mjs';
 
 const source = { id: 'drive:publicDriveVideo123', providerId: 'publicDriveVideo123', provider: 'drive', dance: 'Salsa', folderId: '1lVR5Pc-6SupJOfLIhcRE-oo69FUDM5Sm', size: 10000, filename: '0001.mp4' };
-test('security policy permits BailaCue signer playback and its R2 account uploads', () => {
+test('security policy permits R2 playback and uploads', () => {
   const config = readFileSync(new URL('../../netlify.toml', import.meta.url), 'utf8');
-  const signer = 'https://wbqnctrvxohxwiaignhg.supabase.co';
   const storage = 'https://7d7dc8bd5da2737d187763562266ae37.r2.cloudflarestorage.com';
   const connect = config.match(/connect-src ([^;]+);/)?.[1].split(' ');
   const media = config.match(/media-src ([^;]+);/)?.[1].split(' ');
   assert.ok(connect?.includes(storage));
-  assert.ok(media?.includes(signer));
   assert.ok(media?.includes(storage));
 });
 const copy = { sourceId: source.id, driveId: 'derivedDriveVideo123', dance: 'Salsa', folderId: OPTIMIZED_FOLDERS.Salsa, filename: '0001-publicDriv.mp4', size: 2048 };

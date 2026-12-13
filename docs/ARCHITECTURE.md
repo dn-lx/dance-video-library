@@ -1,5 +1,7 @@
 # BailaCue architecture · 0.2.3
 
+> **Update 2026-12-13:** the `develop` branch runs on Netlify and Neon only. Mentions of Supabase below describe the previous setup. Current setup: [`neon/README.md`](../neon/README.md).
+
 Expo SDK 58 / React Native 0.88 / TypeScript, Expo Router and a shared Android/iOS UI.
 Routes in `src/app` use `LibraryProvider`, domain functions and platform services.
 Metadata persists through a serial write queue. Guest/account libraries have distinct

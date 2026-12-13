@@ -7,7 +7,7 @@ import Combine
 
 /// The iOS OAuth client must be registered for bundle ID app.bailacue.processor.
 /// Its reversed client ID must also be present in the signed app's URL schemes.
-/// This is intentionally never a web-app client secret or a Supabase service key.
+/// This is intentionally never a web-app client secret or a server key.
 enum GoogleSetup {
     static let clientID = "561540535573-g5oebqho7c14lec0iotvn5frsud0j8v6.apps.googleusercontent.com"
     static let scopes = "https://www.googleapis.com/auth/drive"

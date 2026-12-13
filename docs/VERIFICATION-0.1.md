@@ -1,5 +1,7 @@
 # Verification · BailaCue 0.1.0 (build 1)
 
+> **Update 2026-12-13:** the `develop` branch runs on Netlify and Neon only. Mentions of Supabase below describe the previous setup. Current setup: [`neon/README.md`](../neon/README.md).
+
 Environment: managed Linux cloud workspace, Node 24.19.0, npm 11.9.0.
 Date: 2026-10-18. This records executed checks, not planned acceptance.
 

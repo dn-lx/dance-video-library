@@ -1,4 +1,4 @@
-import { createNeonCompat } from '../../neon-compat.mjs';
+import { createNeonApi } from '../../neon-api.mjs';
 
-export default createNeonCompat();
+export default createNeonApi();
 export const config = { path: '/neon/*' };

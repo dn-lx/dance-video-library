@@ -21,7 +21,7 @@ Old server-only Me+ snapshots are not automatically accessible without the old
 account identity. The production gateway and tables have **not** been changed or
 deleted. Such data needs an explicit authenticated export and conversion to a
 reviewable backup; it must not be recovered by querying unrelated production data.
-Historical deployment code is under `archive/meplus` and excluded from app/CI builds.
+The retired deployment code was removed; it is still in the Git history.
 
 ## Recovery copies
 
