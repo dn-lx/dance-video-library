@@ -104,7 +104,7 @@ export class StudioPlayer extends PlayerControls {
   }
   posterFor(video) {
     if (video.provider === 'drive' && /^[A-Za-z0-9_-]{10,100}$/.test(video.providerId || '')) {
-      return `https://drive.google.com/thumbnail?id=${encodeURIComponent(video.providerId)}&sz=w1280`;
+      return `https://lh3.googleusercontent.com/d/${encodeURIComponent(video.providerId)}=w1280`;
     }
     if (video.provider === 'youtube' && /^[A-Za-z0-9_-]{11}$/.test(video.providerId || '')) {
       return `https://i.ytimg.com/vi/${video.providerId}/hqdefault.jpg`;

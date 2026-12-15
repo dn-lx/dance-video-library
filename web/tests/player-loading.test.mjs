@@ -127,3 +127,13 @@ test('falls back to the original Drive file when every converted copy fails', as
     } finally { player.stop(); }
   });
 });
+
+test('Drive posters use the googleusercontent image host, which the Content-Security-Policy allows', async () => {
+  await withPlayer(async player => {
+    const poster = player.posterFor({ provider: 'drive', providerId: 'abcdefghij12345' });
+    assert.equal(poster, 'https://lh3.googleusercontent.com/d/abcdefghij12345=w1280');
+    // drive.google.com/thumbnail redirects to a Google sign-in page for browsers that have a Google
+    // session, and the CSP blocks that redirect, so it must not be used.
+    assert.doesNotMatch(poster, /drive\.google\.com/);
+  });
+});
