@@ -109,3 +109,21 @@ test('thumbnail appears immediately and retry starts a fresh player attempt', as
   });
 });
 
+
+test('falls back to the original Drive file when every converted copy fails', async () => {
+  await withPlayer(async (_player, window) => {
+    const entry = { renditions: [{ quality: '720p', r2Key: 'a/720.mp4' }, { quality: '360p', r2Key: 'a/360.mp4' }] };
+    const player = new StudioPlayer({ token: () => '', allowedFile: () => false, optimizedFor: () => entry, toast() {} });
+    try {
+      await player.open(video);
+      assert.match(player.media.getAttribute('src'), /^\/api\/r2\/media\?key=/);
+      player.media.dispatchEvent(new window.Event('error'));
+      assert.match(player.media.getAttribute('src'), /^\/api\/r2\/media\?key=/, 'tries the next converted copy first');
+      player.media.dispatchEvent(new window.Event('error'));
+      assert.equal(player.media.getAttribute('src'), '/api/drive-video/example', 'then plays the original');
+      assert.equal(player.retryButton.hidden, true);
+      player.media.dispatchEvent(new window.Event('error'));
+      assert.equal(player.retryButton.hidden, false, 'a failing original still ends in Retry, no loop');
+    } finally { player.stop(); }
+  });
+});

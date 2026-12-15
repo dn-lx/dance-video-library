@@ -209,9 +209,16 @@ export class StudioPlayer extends PlayerControls {
               if (resumePlaying) media.play().catch(() => {});
               return;
             }
-            this.frame.setAttribute('aria-busy', 'false'); this.frame.dataset.starting = 'false';
-            this.retryButton.hidden = false;
-            this.status('The available converted versions could not be played. Try again or convert this video again.');
+            // Every converted copy failed (for example R2 is not configured): play the original Drive file.
+            this.playbackQuality = '';
+            this.updateQualityControls(video);
+            this.status('Converted versions are unavailable. Playing the original video…');
+            media.src = `/api/drive-video/${video.providerId}`;
+            media.load();
+            if (previousPosition > 0) media.addEventListener('loadedmetadata', () => {
+              try { media.currentTime = Math.min(previousPosition, Number.isFinite(media.duration) ? media.duration : previousPosition); } catch {}
+            }, { once: true });
+            if (resumePlaying) media.play().catch(() => {});
             return;
           }
           clearTimeout(loading); clearTimeout(this.slowTimer); this.frame.setAttribute('aria-busy', 'false'); this.setAvailable(false);
